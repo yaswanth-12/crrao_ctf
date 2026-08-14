@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fernwood Academy Portal — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M12 3L2 8l10 5 10-5-10-5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M6 10.5v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      Fernwood Academy Portal
+    </div>
+    <div class="topbar-actions">
+      <span class="role-chip" data-tip="Your portal remembers this between pages. Curious how? Check what your browser is holding onto.">
+        <span class="dot"></span> {{ role|capitalize }}
+      </span>
+      <a class="btn btn-ghost" href="{{ url_for('logout') }}">Log out</a>
+    </div>
+  </div>
+
+  <div class="page">
+    <h2>Welcome back, {{ username }} 👋</h2>
+    <p class="lead">Here's what's happening around Fernwood this week.</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="eyebrow">Courses</div>
+        <h3>4 enrolled</h3>
+        <p>Biology, World History, Algebra II, and Studio Art.</p>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Grades</div>
+        <h3>Trending well</h3>
+        <p>Your latest assignment feedback is in for Algebra II.</p>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Assignments</div>
+        <h3>2 due this week</h3>
+        <p>Lab report (Fri) and reading response (Mon).</p>
+      </div>
+    </div>
+
+    <div class="restricted-card">
+      <div class="restricted-text">
+        <div class="eyebrow">Faculty area</div>
+        <h3>
+          <svg class="lock-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          Teacher Lounge
+        </h3>
+        <p>Staff notes, the grading key, and this term's announcements live here. Restricted to faculty accounts.</p>
+      </div>
+      <a href="{{ url_for('teacher_lounge') }}" class="btn btn-accent">Try to enter →</a>
+    </div>
+  </div>
+</body>
+</html>

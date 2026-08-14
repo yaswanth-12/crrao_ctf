@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — CR Rao Student Services</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="watermark" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="topbar-brand">
+        <div class="mark">CR</div>
+        <span>Student Services</span>
+      </div>
+      <div class="topbar-user">
+        <div class="who">
+          <strong>{{ student['name'] }}</strong>
+          <span>ID {{ student['id'] }}</span>
+        </div>
+        <a class="logout-link" href="{{ url_for('logout') }}">Sign out</a>
+      </div>
+    </div>
+
+    <div class="page" style="max-width: 560px;">
+      <a class="back-link" href="{{ url_for('dashboard') }}">&larr; Back to dashboard</a>
+      <p class="page-eyebrow">Profile</p>
+      <h2>{{ student['name'] }}</h2>
+      <p class="page-sub">This page always reflects the account you're signed in as.</p>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Enrollment details</h3>
+        </div>
+        <table class="records">
+          <tbody>
+            <tr><td>Student ID</td><td class="id-cell">{{ student['id'] }}</td></tr>
+            <tr><td>Program</td><td>{{ student['program'] }}</td></tr>
+            <tr><td>Graduation year</td><td>{{ student['year'] }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="url-hint">GET /profile</p>
+    </div>
+  </div>
+</body>
+</html>

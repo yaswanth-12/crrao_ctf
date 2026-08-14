@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — CR Rao Student Services</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="watermark" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="topbar-brand">
+        <div class="mark">CR</div>
+        <span>Student Services</span>
+      </div>
+      <div class="topbar-user">
+        <div class="who">
+          <strong>{{ student['name'] }}</strong>
+          <span>ID {{ student['id'] }}</span>
+        </div>
+        <a class="logout-link" href="{{ url_for('logout') }}">Sign out</a>
+      </div>
+    </div>
+
+    <div class="page">
+      <p class="page-eyebrow">Dashboard</p>
+      <h2>Welcome back, {{ student['name'].split(' ')[0] }}</h2>
+      <p class="page-sub">
+        {% if total_students %}
+        {{ total_students }} students are currently enrolled in the certificate verification system.
+        {% else %}
+        Manage your academic records below.
+        {% endif %}
+      </p>
+
+      <div class="card-grid">
+        <a class="nav-card" href="{{ url_for('profile') }}">
+          <div class="nav-card-icon">P</div>
+          <h3>My Profile</h3>
+          <p>Personal and enrollment details</p>
+        </a>
+        <a class="nav-card" href="{{ url_for('certificate', id=student['id']) }}">
+          <div class="nav-card-icon">C</div>
+          <h3>My Certificates</h3>
+          <p>View and download verification records</p>
+        </a>
+        <a class="nav-card" href="{{ url_for('marks') }}">
+          <div class="nav-card-icon">M</div>
+          <h3>My Marks</h3>
+          <p>Semester grades and transcripts</p>
+        </a>
+        <a class="nav-card" href="{{ url_for('applications') }}">
+          <div class="nav-card-icon">A</div>
+          <h3>My Applications</h3>
+          <p>Internship &amp; placement forms</p>
+        </a>
+      </div>
+
+      {% if notices %}
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Registrar Notices</h3>
+          <span class="count">{{ notices|length }} new</span>
+        </div>
+        <ul class="notice-list">
+          {% for tag, text in notices %}
+          <li class="notice-item">
+            <span class="tag">{{ tag }}</span>
+            {{ text }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>

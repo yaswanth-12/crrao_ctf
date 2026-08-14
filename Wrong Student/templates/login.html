@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CR Rao Student Services — Sign in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="watermark" aria-hidden="true"></div>
+
+  <div class="login-shell">
+    <div class="login-card">
+      <div class="seal">CR</div>
+      <div class="brand">
+        <h1>CR Rao Student Services</h1>
+        <p>Academic Records &amp; Certificate Portal</p>
+      </div>
+
+      {% if error %}
+      <div class="error-banner" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('login') }}" autocomplete="off">
+        <div class="field">
+          <label for="student_id">Student ID</label>
+          <input type="text" id="student_id" name="student_id" placeholder="1042" inputmode="numeric" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn">Sign in</button>
+      </form>
+
+      <div class="login-footnote">Academic Records System · 2026</div>
+    </div>
+  </div>
+</body>
+</html>

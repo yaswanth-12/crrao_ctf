@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fernwood Academy Portal — Register</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="login-shell">
+    <aside class="login-aside">
+      <div class="notebook-rings"></div>
+      <div class="brand" style="color: var(--paper); position: relative; z-index: 1;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <path d="M12 3L2 8l10 5 10-5-10-5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M6 10.5v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        Fernwood Academy
+      </div>
+      <p class="quote" style="position: relative; z-index: 1;">
+        “The portal remembers <span>who you are</span> — for as long as you let it.”
+      </p>
+      <div class="signature" style="position: relative; z-index: 1;">Student &amp; Staff Portal — est. session-based</div>
+    </aside>
+
+    <main class="login-main">
+      <div class="login-card">
+        <h1>Create an account</h1>
+        <p class="sub">Sign up to reach your courses, grades, and assignments.</p>
+
+        {% if error %}
+        <div class="flash">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('register') }}">
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" placeholder="e.g. student" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Register</button>
+        </form>
+
+        <div class="hint-box" style="text-align: center; border: none; background: transparent; padding-top: 1rem;">
+          Already have an account? <a href="{{ url_for('login') }}" style="color: var(--primary); text-decoration: none; font-weight: 500;">Sign in</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

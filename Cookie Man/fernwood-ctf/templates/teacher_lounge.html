@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fernwood Academy Portal — Teacher Lounge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M12 3L2 8l10 5 10-5-10-5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M6 10.5v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      Fernwood Academy Portal
+    </div>
+    <div class="topbar-actions">
+      <span class="role-chip"><span class="dot"></span> {{ role|capitalize }}</span>
+    </div>
+  </div>
+
+  <div class="center-shell">
+    <div class="status-card granted">
+      <div class="icon-wrap">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <path d="M6 12l4 4 8-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1>Welcome to the Teacher Lounge</h1>
+      <p>Somewhere along the way, this portal started trusting a note you were carrying instead of checking your name against its own records.</p>
+      <div class="flag-box">{{ flag }}</div>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">← Back to dashboard</a>
+      <div class="cookie-jar">portal session role: {{ role }}</div>
+    </div>
+  </div>
+</body>
+</html>

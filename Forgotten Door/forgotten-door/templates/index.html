@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acme Systems — Employee Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%2310151F%22/><rect x=%227%22 y=%227%22 width=%2210%22 height=%2210%22 rx=%222%22 fill=%22%2312805E%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="nav">
+  <a class="wordmark" href="/dashboard"><span class="wordmark-mark"></span>Acme Systems</a>
+  <div class="nav-links">
+    <span>Signed in as {{ username }}</span>
+    <a class="btn btn-ghost" href="/logout">Sign out</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="eyebrow"><span class="dot"></span>Employee workspace</div>
+  <h1>Welcome back, {{ username }}.</h1>
+  <p>Authentication successful. You found the forgotten door.</p>
+  
+  <div class="flag-box" id="flagBox" style="max-width:520px; margin-bottom: 12px;">
+    <span id="flagText">{{ flag }}</span>
+    <button class="copy-btn" onclick="copyFlag()">Copy</button>
+  </div>
+  <p style="font-size:13px;color:var(--ink-faint);margin-bottom: 56px;">Submit this flag on the challenge page to earn your points.</p>
+
+  <div class="feature-grid" id="product">
+    <div class="feature">
+      <div class="feature-index">01</div>
+      <h3>Live scheduling</h3>
+      <p>Assign shifts and routes in real time, with conflicts flagged before they happen.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-index">02</div>
+      <h3>Inventory sync</h3>
+      <p>One source of truth across every site, updated the moment stock moves.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-index">03</div>
+      <h3>Reporting</h3>
+      <p>Export-ready summaries for ops leads, without waiting on a data team.</p>
+    </div>
+  </div>
+</header>
+<script>
+function copyFlag() {
+  const text = document.getElementById('flagText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    const original = btn.textContent;
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = original; }, 1400);
+  });
+}
+</script>
+
+<div class="status-bar">
+  <span class="status-pulse"></span>
+  status.acmesystems.example — all systems operational
+</div>
+
+<footer class="site-footer" id="contact">
+  <div class="site-footer-inner">
+    <span>© 2026 Acme Systems, Inc.</span>
+    <span>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="mailto:helpdesk@acme.example">helpdesk@acme.example</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>
