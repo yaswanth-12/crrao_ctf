@@ -1,0 +1,82 @@
+services:
+  broken_vault:
+    build:
+      context: "./Broken Vault/vault_flask"
+    ports:
+      - "2000:2000"
+    restart: unless-stopped
+
+  wrong_student:
+    build:
+      context: "./Wrong Student"
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  forgotten_door:
+    build:
+      context: "./Forgotten Door/forgotten-door"
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+
+  cookie_man:
+    build:
+      context: "./Cookie Man/fernwood-ctf"
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  ai_prompt_injection:
+    build:
+      context: "./AI Prompt Injection/app"
+    ports:
+      - "5001:5001"
+    environment:
+      - OLLAMA_URL=http://host.docker.internal:11434/api/chat
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  ctfd:
+    image: ctfd/ctfd:latest
+    user: root
+    restart: always
+    ports:
+      - "8008:8000"
+    environment:
+      - UWSGI_WORKERS=1
+      - LOG_FOLDER=/var/log/CTFd
+      - ACCESS_LOG=-
+      - ERROR_LOG=-
+      - REVERSE_PROXY=true
+      - DATABASE_URL=mysql+pymysql://ctfd:ctfd@db/ctfd
+      - REDIS_URL=redis://cache:6379
+      - WORKERS=1
+      - SECRET_KEY=super_secret_key_123
+    volumes:
+      - .data/CTFd/logs:/var/log/CTFd
+      - .data/CTFd/uploads:/var/uploads
+      - .data/CTFd/events:/events
+    depends_on:
+      - db
+      - cache
+
+  db:
+    image: mariadb:10.11
+    restart: always
+    environment:
+      - MARIADB_ROOT_PASSWORD=ctfd
+      - MARIADB_USER=ctfd
+      - MARIADB_PASSWORD=ctfd
+      - MARIADB_DATABASE=ctfd
+      - MARIADB_AUTO_UPGRADE=1
+    volumes:
+      - .data/mysql:/var/lib/mysql
+    command: [mysqld, --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --wait_timeout=28800, --log-warnings=0]
+
+  cache:
+    image: redis:4
+    restart: always
+    volumes:
+      - .data/redis:/data

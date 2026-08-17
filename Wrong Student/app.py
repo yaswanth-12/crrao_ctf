@@ -8,7 +8,6 @@ Vulnerability (intentional):
     it against the logged-in session's student id. Any authenticated
     student can view any other student's certificate.
 
-This app is for CTF / classroom use only. Do not deploy publicly as-is.
 """
 
 import random
@@ -23,7 +22,7 @@ APP_DIR = Path(__file__).parent
 DB_PATH = APP_DIR / "portal.db"
 
 app = Flask(__name__)
-app.secret_key = "change-me-this-is-a-ctf-not-production"  # noqa: S105
+app.secret_key = "3f8bf990515ccbe6d59ccf98d862d580fb731562d0e0474f5d14436226907a99"  # noqa: S105
 
 
 # ---------------------------------------------------------------------------
@@ -75,11 +74,6 @@ STUDENTS = [
     (1051, "Rohan Das", "B.Tech Information Technology", 2026, None),
 ]
 
-# Dashboard bulletin. Deliberately plain text, not links — a participant
-# has to notice the mention of CERT-1044 and retype the URL themselves
-# rather than one-click their way to the flag. The other notices exist to
-# point players toward the (harmless) Marks and Applications pages so the
-# portal feels worth exploring, not just a single vulnerable endpoint.
 NOTICES = [
     ("Examinations Office", "Semester grade sheets have been updated. Check My Marks for your latest CGPA."),
     ("Placement Cell", "Winter internship applications are now open. Track your status under My Applications."),
@@ -288,8 +282,6 @@ def certificate():
 @app.route("/profile")
 @login_required
 def profile():
-    # Correctly scoped to the session — shown for contrast with /certificate,
-    # which trusts a client-supplied id instead.
     student = current_student()
     return render_template("profile.html", student=student)
 
@@ -297,8 +289,6 @@ def profile():
 @app.route("/marks")
 @login_required
 def marks():
-    # Correctly scoped to the session, same as /profile. Real content here
-    # so the portal has more than one page worth exploring.
     student = current_student()
     return render_template("marks.html", student=student, data=get_marks(student["id"]))
 
@@ -306,7 +296,6 @@ def marks():
 @app.route("/applications")
 @login_required
 def applications():
-    # Correctly scoped to the session, same as /profile.
     student = current_student()
     return render_template("applications.html", student=student, apps=get_applications(student["id"]))
 

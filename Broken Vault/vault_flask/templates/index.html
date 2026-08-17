@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Broken Vault — CR Rao Research Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="rings" aria-hidden="true">
+  <svg viewBox="0 0 1400 1400">
+    <circle class="ring spin" cx="700" cy="700" r="640" stroke-width="1"/>
+    <circle class="ring" cx="700" cy="700" r="560" stroke-width="1"/>
+    <circle class="ring spin-rev" cx="700" cy="700" r="470" stroke-width="1" stroke-dasharray="2 14"/>
+    <circle class="ring" cx="700" cy="700" r="380" stroke-width="1"/>
+    <circle class="ring spin" cx="700" cy="700" r="300" stroke-width="1" stroke-dasharray="1 10"/>
+  </svg>
+</div>
+
+<div class="scene">
+  <div class="masthead">
+    <p class="eyebrow">CR Rao Research Labs — Recovered Backup Server</p>
+    <h1>The Broken Vault</h1>
+  </div>
+
+  <nav class="gauge" id="gauge" aria-label="Vault layer progress"></nav>
+
+  <div class="progress-readout" id="progress-readout" aria-live="polite"></div>
+
+  <main class="panel" id="stage-panel">
+    <p class="panel-kicker">Loading&hellip;</p>
+  </main>
+
+  <footer>
+    <p class="foot-note">Any tool works — Python, CyberChef, openssl.</p>
+    <button class="ghost-btn" id="reset-btn" type="button">Reset vault</button>
+  </footer>
+</div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

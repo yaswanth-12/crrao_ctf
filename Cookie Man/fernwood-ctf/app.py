@@ -60,8 +60,6 @@ def login():
         return render_template("login.html", error="Incorrect username or password."), 401
 
     resp = make_response(redirect(url_for("dashboard")))
-    # The portal "remembers" who you are by handing your role straight
-    # back to your browser, then trusting whatever comes back later.
     resp.set_cookie("username", username, max_age=COOKIE_MAX_AGE)
     resp.set_cookie("role", user["role"], max_age=COOKIE_MAX_AGE)
     return resp
@@ -114,4 +112,4 @@ def teacher_lounge():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    app.run(host="0.0.0.0", port=3000, debug=False)
