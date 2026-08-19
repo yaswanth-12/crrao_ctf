@@ -42,8 +42,6 @@ services:
     image: ctfd/ctfd:latest
     user: root
     restart: always
-    ports:
-      - "8008:8000"
     environment:
       - UWSGI_WORKERS=1
       - LOG_FOLDER=/var/log/CTFd
@@ -73,7 +71,7 @@ services:
       - MARIADB_AUTO_UPGRADE=1
     volumes:
       - .data/mysql:/var/lib/mysql
-    command: [mysqld, --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --wait_timeout=28800, --log-warnings=0]
+    command: [ mysqld, --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --wait_timeout=28800, --log-warnings=0 ]
 
   cache:
     image: redis:4
