@@ -9,6 +9,6 @@ COPY . .
 
 RUN python -c "from app import init_db; init_db()"
 
-EXPOSE 5000
+EXPOSE 5002
 
 CMD ["python", "app.py"]

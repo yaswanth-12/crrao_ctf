@@ -9,5 +9,5 @@ COPY app.py .
 COPY static/ static/
 COPY templates/ templates/
 
-EXPOSE 2000
+EXPOSE 5001
 CMD ["python", "app.py"]

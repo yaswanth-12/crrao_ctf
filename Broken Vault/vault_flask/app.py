@@ -117,4 +117,4 @@ def api_reset():
 
 if __name__ == "__main__":
     debug = os.environ.get("VAULT_DEBUG", "0") == "1"
-    app.run(debug=debug, host="0.0.0.0", port=2000)
+    app.run(debug=debug, host="0.0.0.0", port=5001)

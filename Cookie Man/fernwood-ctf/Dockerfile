@@ -8,5 +8,5 @@ COPY app.py .
 COPY templates/ templates/
 COPY static/ static/
 
-EXPOSE 3000
-CMD ["gunicorn", "-b", "0.0.0.0:3000", "-w", "2", "app:app"]
+EXPOSE 5004
+CMD ["gunicorn", "-b", "0.0.0.0:5004", "-w", "2", "app:app"]

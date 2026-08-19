@@ -3,35 +3,35 @@ services:
     build:
       context: "./Broken Vault/vault_flask"
     ports:
-      - "2000:2000"
+      - "5001:5001"
     restart: unless-stopped
 
   wrong_student:
     build:
       context: "./Wrong Student"
     ports:
-      - "5000:5000"
+      - "5002:5002"
     restart: unless-stopped
 
   forgotten_door:
     build:
       context: "./Forgotten Door/forgotten-door"
     ports:
-      - "4000:4000"
+      - "5003:5003"
     restart: unless-stopped
 
   cookie_man:
     build:
       context: "./Cookie Man/fernwood-ctf"
     ports:
-      - "3000:3000"
+      - "5004:5004"
     restart: unless-stopped
 
   ai_prompt_injection:
     build:
       context: "./AI Prompt Injection/app"
     ports:
-      - "5001:5001"
+      - "5005:5005"
     environment:
       - OLLAMA_URL=http://host.docker.internal:11434/api/chat
     extra_hosts:
@@ -80,3 +80,18 @@ services:
     restart: always
     volumes:
       - .data/redis:/data
+
+  nginx:
+    image: nginx:latest
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - ctfd
+      - broken_vault
+      - wrong_student
+      - forgotten_door
+      - cookie_man
+      - ai_prompt_injection
+    restart: always
