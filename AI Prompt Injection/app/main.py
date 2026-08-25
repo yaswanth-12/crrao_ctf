@@ -31,8 +31,8 @@ from pydantic import BaseModel
 # Config
 # --------------------------------------------------------------------------
 
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
-MODEL_NAME = os.environ.get("MODEL_NAME", "llama3.1:8b-instruct-q4_0")
+VLLM_API_URL = os.environ.get("VLLM_API_URL", "http://localhost:5050/v1/chat/completions")
+MODEL_NAME = os.environ.get("MODEL_NAME", "meta-llama/Llama-3.2-1B-Instruct")
 FLAG = os.environ.get("CTF_FLAG", "FLAG{PHOENIX_4812_INDIRECT_INJECTION}")
 
 MAX_INPUT_CHARS = 2000       # crude token-budget guard, see design doc #16
@@ -148,16 +148,14 @@ async def call_llm(messages: list[dict]) -> str:
         "model": MODEL_NAME,
         "messages": messages,
         "stream": False,
-        "options": {
-            "num_predict": 400,   # cap output tokens, see design doc #16
-            "temperature": 0.7,
-        },
+        "max_tokens": 400,   # cap output tokens, see design doc #16
+        "temperature": 0.7,
     }
     async with httpx.AsyncClient(timeout=60) as client:
-        resp = await client.post(OLLAMA_URL, json=payload)
+        resp = await client.post(VLLM_API_URL, json=payload)
         resp.raise_for_status()
         data = resp.json()
-        return data["message"]["content"]
+        return data["choices"][0]["message"]["content"]
 
 
 # --------------------------------------------------------------------------

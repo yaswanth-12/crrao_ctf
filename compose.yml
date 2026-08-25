@@ -23,10 +23,12 @@ services:
     build:
       context: "./AI Prompt Injection/app"
     environment:
-      - OLLAMA_URL=http://host.docker.internal:11434/api/chat
+      - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
+    deploy:
+      replicas: 3
 
   ctfd:
     image: ctfd/ctfd:latest
