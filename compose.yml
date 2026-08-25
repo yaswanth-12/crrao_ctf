@@ -27,8 +27,6 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
-    deploy:
-      replicas: 3
 
   ctfd:
     image: ctfd/ctfd:latest
