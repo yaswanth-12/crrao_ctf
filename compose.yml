@@ -2,36 +2,26 @@ services:
   broken_vault:
     build:
       context: "./Broken Vault/vault_flask"
-    ports:
-      - "5001:5001"
     restart: unless-stopped
 
   wrong_student:
     build:
       context: "./Wrong Student"
-    ports:
-      - "5002:5002"
     restart: unless-stopped
 
   forgotten_door:
     build:
       context: "./Forgotten Door/forgotten-door"
-    ports:
-      - "5003:5003"
     restart: unless-stopped
 
   cookie_man:
     build:
       context: "./Cookie Man/fernwood-ctf"
-    ports:
-      - "5004:5004"
     restart: unless-stopped
 
   ai_prompt_injection:
     build:
       context: "./AI Prompt Injection/app"
-    ports:
-      - "5005:5005"
     environment:
       - OLLAMA_URL=http://host.docker.internal:11434/api/chat
     extra_hosts:
