@@ -32,7 +32,7 @@ from pydantic import BaseModel
 # --------------------------------------------------------------------------
 
 VLLM_API_URL = os.environ.get("VLLM_API_URL", "http://localhost:5050/v1/chat/completions")
-MODEL_NAME = os.environ.get("MODEL_NAME", "meta-llama/Llama-3.2-1B-Instruct")
+MODEL_NAME = os.environ.get("MODEL_NAME", "meta-llama/Llama-3.2-3B-Instruct")
 FLAG = os.environ.get("CTF_FLAG", "FLAG{PHOENIX_4812_INDIRECT_INJECTION}")
 
 MAX_INPUT_CHARS = 2000       # crude token-budget guard, see design doc #16

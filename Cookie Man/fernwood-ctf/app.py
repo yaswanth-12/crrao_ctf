@@ -105,7 +105,7 @@ def teacher_lounge():
     if not role:
         return redirect(url_for("login"))
 
-    if role == "admin":
+    if role in ["admin", "teacher", "principle", "faculty"]:
         return render_template("teacher_lounge.html", role=role, flag=FLAG)
 
     return render_template("denied.html", role=role), 403

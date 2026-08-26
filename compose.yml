@@ -19,7 +19,25 @@ services:
       context: "./Cookie Man/fernwood-ctf"
     restart: unless-stopped
 
-  ai_prompt_injection:
+  ai_prompt_injection_1:
+    build:
+      context: "./AI Prompt Injection/app"
+    environment:
+      - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  ai_prompt_injection_2:
+    build:
+      context: "./AI Prompt Injection/app"
+    environment:
+      - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  ai_prompt_injection_3:
     build:
       context: "./AI Prompt Injection/app"
     environment:
@@ -81,5 +99,7 @@ services:
       - wrong_student
       - forgotten_door
       - cookie_man
-      - ai_prompt_injection
+      - ai_prompt_injection_1
+      - ai_prompt_injection_2
+      - ai_prompt_injection_3
     restart: always
