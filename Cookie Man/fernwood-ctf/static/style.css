@@ -469,3 +469,27 @@ a { color: inherit; }
   border-top: 1px dashed var(--line);
   padding-top: 16px;
 }
+
+/* ---------- toast popup ---------- */
+.toast-popup {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--restricted);
+  color: var(--paper);
+  padding: 14px 28px;
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-weight: 600;
+  box-shadow: 0 10px 30px -5px rgba(122, 59, 59, 0.4);
+  z-index: 9999;
+  animation: slideDownFadeOut 5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideDownFadeOut {
+  0% { top: -60px; opacity: 0; }
+  10% { top: 24px; opacity: 1; }
+  85% { top: 24px; opacity: 1; }
+  100% { top: -60px; opacity: 0; }
+}

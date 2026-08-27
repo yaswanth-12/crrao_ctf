@@ -10,4 +10,4 @@ COPY static/ static/
 COPY templates/ templates/
 
 EXPOSE 5001
-CMD ["python", "app.py"]
+CMD ["gunicorn", "-b", "0.0.0.0:5001", "-w", "4", "app:app"]

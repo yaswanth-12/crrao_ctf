@@ -11,4 +11,4 @@ RUN python -c "from app import init_db; init_db()"
 
 EXPOSE 5002
 
-CMD ["python", "app.py"]
+CMD ["gunicorn", "-b", "0.0.0.0:5002", "-w", "4", "app:app"]

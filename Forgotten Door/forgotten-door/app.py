@@ -2,7 +2,7 @@ import os
 from flask import Flask, render_template, request, redirect, url_for, session, Response
 
 app = Flask(__name__)
-app.secret_key = os.urandom(24)  # sessions reset on restart — fine for a CTF instance
+app.secret_key = os.environ.get("DOOR_SECRET_KEY", "static-secret-for-ctf-door")
 
 # --- Challenge config -------------------------------------------------
 FLAG = "FLAG{y0u_f0und_th3_f0rg0tten_d00r}"

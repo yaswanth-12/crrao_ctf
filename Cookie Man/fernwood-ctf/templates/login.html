@@ -9,6 +9,11 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  {% if expired %}
+  <div class="toast-popup">
+    Your session has expired. Please register again.
+  </div>
+  {% endif %}
   <div class="login-shell">
     <aside class="login-aside">
       <div class="notebook-rings"></div>

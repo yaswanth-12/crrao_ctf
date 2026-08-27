@@ -9,4 +9,4 @@ COPY . .
 
 EXPOSE 5003
 
-CMD ["python", "app.py"]
+CMD ["gunicorn", "-b", "0.0.0.0:5003", "-w", "4", "app:app"]

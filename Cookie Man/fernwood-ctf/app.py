@@ -20,16 +20,33 @@ signed/encrypted token verified server-side), never from a raw
 client-editable value.
 """
 
+import time
+import threading
 from flask import Flask, request, redirect, url_for, render_template, make_response
 
 app = Flask(__name__)
 
 FLAG = "FLAG{d0nt_trust_the_hall_pass}"
 
-# In-memory user storage.
 USERS = {}
 
-COOKIE_MAX_AGE = 60 * 60 * 4  # 4 hours
+COOKIE_MAX_AGE = 60 * 60 * 4
+
+def cleanup_users():
+    while True:
+        time.sleep(60)
+        now = time.time()
+        to_delete = []
+        for username, data in USERS.items():
+            # 1800 seconds = 30 minutes
+            if now - data.get("timestamp", now) > 1800:
+                to_delete.append(username)
+        for username in to_delete:
+            del USERS[username]
+
+# Start daemon thread globally so it runs under Gunicorn as well
+cleanup_thread = threading.Thread(target=cleanup_users, daemon=True)
+cleanup_thread.start()
 
 
 def get_role():
@@ -50,7 +67,8 @@ def index():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
-        return render_template("login.html", error=None)
+        expired = request.args.get("expired")
+        return render_template("login.html", error=None, expired=expired)
 
     username = request.form.get("username", "")
     password = request.form.get("password", "")
@@ -79,7 +97,7 @@ def register():
     if username in USERS:
         return render_template("register.html", error="Username already exists."), 409
 
-    USERS[username] = {"password": password, "role": "student"}
+    USERS[username] = {"password": password, "role": "student", "timestamp": time.time()}
     return redirect(url_for("login"))
 
 
@@ -94,16 +112,24 @@ def logout():
 @app.route("/dashboard")
 def dashboard():
     role = get_role()
-    if not role:
-        return redirect(url_for("login"))
-    return render_template("dashboard.html", role=role, username=get_username())
+    username = get_username()
+    if not role or not username or username not in USERS:
+        resp = make_response(redirect(url_for("login", expired=1)))
+        resp.delete_cookie("username")
+        resp.delete_cookie("role")
+        return resp
+    return render_template("dashboard.html", role=role, username=username)
 
 
 @app.route("/teacher-lounge")
 def teacher_lounge():
     role = get_role()
-    if not role:
-        return redirect(url_for("login"))
+    username = get_username()
+    if not role or not username or username not in USERS:
+        resp = make_response(redirect(url_for("login", expired=1)))
+        resp.delete_cookie("username")
+        resp.delete_cookie("role")
+        return resp
 
     if role in ["admin", "teacher", "principle", "faculty"]:
         return render_template("teacher_lounge.html", role=role, flag=FLAG)

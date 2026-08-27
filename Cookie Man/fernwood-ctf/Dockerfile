@@ -9,4 +9,4 @@ COPY templates/ templates/
 COPY static/ static/
 
 EXPOSE 5004
-CMD ["gunicorn", "-b", "0.0.0.0:5004", "-w", "2", "app:app"]
+CMD ["gunicorn", "-b", "0.0.0.0:5004", "app:app"]

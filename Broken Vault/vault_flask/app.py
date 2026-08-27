@@ -13,7 +13,7 @@ import secrets
 from flask import Flask, jsonify, render_template, request, session
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("VAULT_SECRET_KEY", secrets.token_hex(32))
+app.secret_key = os.environ.get("VAULT_SECRET_KEY", "static-secret-for-ctf-vault")
 
 # ---------------------------------------------------------------------------
 # Puzzle constants — server-side only.
