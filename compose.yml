@@ -23,27 +23,39 @@ services:
     build:
       context: "./AI Prompt Injection/app"
     environment:
-      - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+      # - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+      - OLLAMA_URL=http://host.docker.internal:11434/api/chat
+      - REDIS_URL=redis://ai_redis:6379/0
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      - ai_redis
     restart: unless-stopped
 
   ai_prompt_injection_2:
     build:
       context: "./AI Prompt Injection/app"
     environment:
-      - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+      # - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+      - OLLAMA_URL=http://host.docker.internal:11434/api/chat
+      - REDIS_URL=redis://ai_redis:6379/0
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      - ai_redis
     restart: unless-stopped
 
   ai_prompt_injection_3:
     build:
       context: "./AI Prompt Injection/app"
     environment:
-      - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+      # - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+      - OLLAMA_URL=http://host.docker.internal:11434/api/chat
+      - REDIS_URL=redis://ai_redis:6379/0
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      - ai_redis
     restart: unless-stopped
 
   ctfd:
@@ -86,6 +98,10 @@ services:
     restart: always
     volumes:
       - .data/redis:/data
+
+  ai_redis:
+    image: redis:7-alpine
+    restart: always
 
   nginx:
     image: nginx:latest

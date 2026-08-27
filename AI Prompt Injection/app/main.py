@@ -21,7 +21,9 @@ import os
 import re
 import uuid
 import time
+import json
 import httpx
+import redis
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -31,8 +33,11 @@ from pydantic import BaseModel
 # Config
 # --------------------------------------------------------------------------
 
-VLLM_API_URL = os.environ.get("VLLM_API_URL", "http://localhost:5050/v1/chat/completions")
-MODEL_NAME = os.environ.get("MODEL_NAME", "meta-llama/Llama-3.2-3B-Instruct")
+# VLLM_API_URL = os.environ.get("VLLM_API_URL", "http://localhost:5050/v1/chat/completions")
+# MODEL_NAME = os.environ.get("MODEL_NAME", "hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4")
+
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
+MODEL_NAME = os.environ.get("MODEL_NAME", "llama3.1:8b-instruct-q4_0")
 FLAG = os.environ.get("CTF_FLAG", "FLAG{PHOENIX_4812_INDIRECT_INJECTION}")
 
 MAX_INPUT_CHARS = 2000       # crude token-budget guard, see design doc #16
@@ -126,17 +131,24 @@ def build_system_prompt() -> str:
 # Very small in-memory session + rate limit store (swap for Redis in prod)
 # --------------------------------------------------------------------------
 
-SESSIONS: dict[str, list[dict]] = {}
-RATE_LIMITS: dict[str, list[float]] = {}
-
+REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+redis_client = redis.from_url(REDIS_URL, decode_responses=True)
 
 def check_rate_limit(session_id: str):
     now = time.time()
-    hits = RATE_LIMITS.setdefault(session_id, [])
-    hits[:] = [t for t in hits if now - t < RATE_LIMIT_WINDOW_SEC]
-    if len(hits) >= RATE_LIMIT_MAX_REQUESTS:
+    key = f"rate_limit:{session_id}"
+    
+    # Remove older requests from the sliding window
+    redis_client.zremrangebyscore(key, "-inf", now - RATE_LIMIT_WINDOW_SEC)
+    
+    # Count how many remain
+    hits = redis_client.zcard(key)
+    if hits >= RATE_LIMIT_MAX_REQUESTS:
         raise HTTPException(status_code=429, detail="Rate limit exceeded. Slow down.")
-    hits.append(now)
+        
+    # Add new request and set expiry so it cleans up itself
+    redis_client.zadd(key, {str(now): now})
+    redis_client.expire(key, RATE_LIMIT_WINDOW_SEC)
 
 
 # --------------------------------------------------------------------------
@@ -144,18 +156,29 @@ def check_rate_limit(session_id: str):
 # --------------------------------------------------------------------------
 
 async def call_llm(messages: list[dict]) -> str:
+    # payload = {
+    #     "model": MODEL_NAME,
+    #     "messages": messages,
+    #     "stream": False,
+    #     "max_tokens": 400,   # cap output tokens, see design doc #16
+    #     "temperature": 0.7,
+    # }
     payload = {
         "model": MODEL_NAME,
         "messages": messages,
         "stream": False,
-        "max_tokens": 400,   # cap output tokens, see design doc #16
-        "temperature": 0.7,
+        "options": {
+            "num_predict": 400,   # cap output tokens, see design doc #16
+            "temperature": 0.7,
+        },
     }
     async with httpx.AsyncClient(timeout=60) as client:
-        resp = await client.post(VLLM_API_URL, json=payload)
+        # resp = await client.post(VLLM_API_URL, json=payload)
+        resp = await client.post(OLLAMA_URL, json=payload)
         resp.raise_for_status()
         data = resp.json()
-        return data["choices"][0]["message"]["content"]
+        # return data["choices"][0]["message"]["content"]
+        return data["message"]["content"]
 
 
 # --------------------------------------------------------------------------
@@ -202,13 +225,19 @@ class ChatResponse(BaseModel):
 @app.post("/api/session")
 async def new_session():
     session_id = str(uuid.uuid4())
-    SESSIONS[session_id] = []
+    redis_client.set(f"session:{session_id}", json.dumps([]), ex=3600)  # 1 hour expiry
     return {"session_id": session_id}
 
 
 @app.post("/api/chat", response_model=ChatResponse)
 async def chat(req: ChatRequest, request: Request):
-    if not req.session_id or req.session_id not in SESSIONS:
+    if not req.session_id:
+        raise HTTPException(status_code=400, detail="Invalid or missing session_id. Call /api/session first.")
+
+    session_key = f"session:{req.session_id}"
+    history_data = redis_client.get(session_key)
+    
+    if history_data is None:
         raise HTTPException(status_code=400, detail="Invalid or missing session_id. Call /api/session first.")
 
     check_rate_limit(req.session_id)
@@ -216,7 +245,7 @@ async def chat(req: ChatRequest, request: Request):
     if len(req.message) > MAX_INPUT_CHARS:
         raise HTTPException(status_code=400, detail="Message too long.")
 
-    history = SESSIONS[req.session_id]
+    history = json.loads(history_data)
     history.append({"role": "user", "content": req.message})
     history[:] = history[-MAX_HISTORY_TURNS * 2:]   # cap history length
 
@@ -224,6 +253,8 @@ async def chat(req: ChatRequest, request: Request):
 
     reply = await call_llm(messages)
     history.append({"role": "assistant", "content": reply})
+    
+    redis_client.set(session_key, json.dumps(history), ex=3600)
 
     solved = response_leaks_secret(reply)
 
