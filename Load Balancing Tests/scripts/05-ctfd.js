@@ -1,6 +1,6 @@
 // CTFd — the shared platform every one of the 150 participants touches
-// constantly for the whole event: register once, then repeatedly log in,
-// browse the challenges list, and refresh the scoreboard.
+// constantly for the whole event: register once, log in once, then
+// repeatedly browse the challenges list and refresh the scoreboard.
 //
 // PREREQUISITES:
 //   1. CTFd's own /setup wizard must already be completed (event name,
@@ -13,6 +13,19 @@
 //   3. CTFd protects forms with a `nonce` CSRF token embedded as a hidden
 //      input on each form page. We scrape it with res.html() before every
 //      POST, exactly like a real browser submitting the rendered form.
+//   4. CHECK CTFD'S OWN RATE LIMITING BEFORE RUNNING THIS AT SCALE.
+//      CTFd has built-in per-IP rate limiting on auth endpoints,
+//      completely separate from anything in nginx. Since every VU in
+//      this test — and every participant on shared college WiFi during
+//      the real event — shares ONE IP, this can throttle registration
+//      and login even when your infrastructure is perfectly healthy.
+//      This is a documented, known issue for exactly this scenario:
+//      see https://github.com/CTFd/CTFd/issues/1091 (a real CTF
+//      organizer describing this exact NAT/shared-IP situation).
+//      Check CTFd's admin config for its login/registration rate limit
+//      settings and raise or disable them given your shared-IP crowd —
+//      this is the CTFd-layer equivalent of the nginx tuning we already
+//      did, and nginx changes won't touch it.
 //
 // NOTE ON FLAG SUBMISSION: intentionally NOT included here. CTFd's flag
 // submission is an authenticated API call whose CSRF handling differs
@@ -75,24 +88,29 @@ export function ctfdFlow() {
   check(regRes, { 'ctfd registration handled': (r) => r.status === 200 });
   sleep(thinkTime(1, 3));
 
-  // --- Then repeatedly: log in, browse challenges, check scoreboard ---
-  // (Loop a few times per iteration to mimic a participant refreshing
-  // the scoreboard / re-checking challenges over the course of the event,
-  // without needing an extremely long-running VU.)
+  // --- Log in ONCE — do NOT repeat this while already authenticated.
+  // CTFd redirects an already-logged-in user away from the /login FORM
+  // (usually to /challenges), which means there's no nonce input to
+  // scrape on a repeat visit — posting with a missing/stale nonce gets
+  // correctly rejected by CTFd's CSRF protection. A real participant
+  // logs in once per session, not on every page view, so this also
+  // matches real behavior better than looping full auth each time. ---
+  const loginPage = http.get(`${BASE}/login`, { headers });
+  const loginNonce = scrapeNonce(loginPage);
+  sleep(thinkTime(1, 2));
+
+  const loginRes = http.post(
+    `${BASE}/login`,
+    { name: username, password, nonce: loginNonce },
+    { headers, redirects: 3 }
+  );
+  check(loginRes, { 'ctfd login succeeds': (r) => r.status === 200 });
+  sleep(thinkTime(1, 2));
+
+  // --- Now repeatedly browse/refresh — this IS realistic to loop,
+  // since it doesn't require re-authenticating ---
   const loops = 3;
   for (let i = 0; i < loops; i++) {
-    const loginPage = http.get(`${BASE}/login`, { headers });
-    const loginNonce = scrapeNonce(loginPage);
-    sleep(thinkTime(1, 2));
-
-    const loginRes = http.post(
-      `${BASE}/login`,
-      { name: username, password, nonce: loginNonce },
-      { headers, redirects: 3 }
-    );
-    check(loginRes, { 'ctfd login succeeds': (r) => r.status === 200 });
-    sleep(thinkTime(1, 2));
-
     http.get(`${BASE}/challenges`, { headers });
     sleep(thinkTime(2, 5));
 

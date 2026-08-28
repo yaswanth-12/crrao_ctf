@@ -72,7 +72,13 @@ export function cookieFlow() {
   sleep(thinkTime(2, 5)); // looking around the dashboard
 
   // First visit to Teacher Lounge — expected 403 as a plain "student".
-  const deniedRes = http.get(`${BASE}/teacher-lounge`, { headers });
+  // Marked via responseCallback so k6's http_req_failed metric doesn't
+  // misreport this INTENTIONAL 403 as a failure — it's the exact thing
+  // this test is checking for, not an error.
+  const deniedRes = http.get(`${BASE}/teacher-lounge`, {
+    headers,
+    responseCallback: http.expectedStatuses(200, 403),
+  });
   check(deniedRes, { 'teacher lounge denied for student role': (r) => r.status === 403 });
   sleep(thinkTime(3, 8)); // this is the "notice the cookie, think about it" pause
 
