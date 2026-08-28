@@ -63,14 +63,14 @@ services:
     user: root
     restart: always
     environment:
-      - UWSGI_WORKERS=1
+      - UWSGI_WORKERS=8
       - LOG_FOLDER=/var/log/CTFd
       - ACCESS_LOG=-
       - ERROR_LOG=-
       - REVERSE_PROXY=true
       - DATABASE_URL=mysql+pymysql://ctfd:ctfd@db/ctfd
       - REDIS_URL=redis://cache:6379
-      - WORKERS=1
+      - WORKERS=8
       - SECRET_KEY=super_secret_key_123
     volumes:
       - .data/CTFd/logs:/var/log/CTFd
