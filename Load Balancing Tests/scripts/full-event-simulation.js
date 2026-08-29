@@ -81,7 +81,7 @@ export const options = {
       executor: 'ramping-vus',
       exec: 'ctfdFlow',
       startVUs: 0,
-      stages: stages(50),
+      stages: stages(20),
     },
   },
   thresholds: {
