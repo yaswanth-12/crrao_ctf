@@ -79,6 +79,10 @@ services:
     depends_on:
       - db
       - cache
+    deploy:
+      resources:
+        limits:
+          memory: 500M
 
   db:
     image: mariadb:10.11
