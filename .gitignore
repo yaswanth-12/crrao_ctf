@@ -3,3 +3,4 @@ venv*
 .data
 vllm*
 CTF_source.zip
+full-event-simulation.js
