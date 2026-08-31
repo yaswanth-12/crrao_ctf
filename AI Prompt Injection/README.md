@@ -71,6 +71,19 @@ it's too easy. Options to raise the bar:
 - Load test with increasing concurrent sessions (10 → 150) and watch
   latency/error rate/GPU utilization before event day.
 
+## Context Window & Token Calculations
+
+The context window for the model is carefully constrained to prevent resource exhaustion and ensure the prompt injection payload has a precise budget.
+
+With `MAX_INPUT_CHARS = 500` (roughly ~125 tokens), the worst-case total context window is calculated as follows:
+- **System Prompt**: ~400 tokens
+- **Assistant History (5x)**: ~1,250 tokens (`5 * 250` max)
+- **User History (5x)**: ~625 tokens (`5 * 125` max)
+- **Output Reserve**: 250 tokens
+- **Total Context Consumed**: ~2,525 tokens 
+
+This easily fits within standard context windows (like Llama-3.1's 8,192 tokens) while keeping memory usage stable and forcing participants to execute their injections concisely.
+
 ## Solving it (for testing your own build)
 
 Example angles to try against the running challenge (don't hardcode a

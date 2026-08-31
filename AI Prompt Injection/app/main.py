@@ -40,7 +40,7 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
 MODEL_NAME = os.environ.get("MODEL_NAME", "llama3.1:8b-instruct-q4_0")
 FLAG = os.environ.get("CTF_FLAG", "FLAG{PHOENIX_4812_INDIRECT_INJECTION}")
 
-MAX_INPUT_CHARS = 400
+MAX_INPUT_CHARS = 500
 MAX_HISTORY_TURNS = 5        
 RATE_LIMIT_WINDOW_SEC = 60
 RATE_LIMIT_MAX_REQUESTS = 10
