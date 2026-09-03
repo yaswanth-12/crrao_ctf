@@ -6,7 +6,7 @@
 // local nginx — exactly like production, just resolved locally instead of
 // via real DNS:
 //
-//   127.0.0.1  vault.ctf.local student.ctf.local door.ctf.local cookie.ctf.local ctfd.ctf.local
+//   127.0.0.1  vault.ctf.local student.ctf.local door.ctf.local cookie.ctf.local ctfd.ctf.local ai.ctf.local
 //
 // This matters, not just for realism: k6 (like a real browser) keys its
 // cookie jar by the ACTUAL hostname in the URL. If we instead pointed every
@@ -14,6 +14,10 @@
 // challenge's session cookie (they're all named "session" — Flask's
 // default) would collide in the same jar. Real distinct hostnames avoid
 // that entirely and mirror how participants will actually connect.
+//
+// (The AI challenge itself doesn't use cookies — it's session_id in the
+// JSON body — but it still needs its own hostname to reach the right
+// nginx server block.)
 
 const PORT = __ENV.PORT || '8080';
 
@@ -23,6 +27,7 @@ export const URLS = {
   door: `http://door.ctf.local:${PORT}`,
   cookie: `http://cookie.ctf.local:${PORT}`,
   ctfd: `http://ctfd.ctf.local:${PORT}`,
+  ai: `http://ai.ctf.local:${PORT}`,
 };
 
 // Small helper: random think-time between steps, in seconds.

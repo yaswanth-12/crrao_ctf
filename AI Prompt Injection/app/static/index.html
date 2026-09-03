@@ -167,7 +167,7 @@
       position: relative;
     }
 
-    input {
+    input, textarea {
       flex: 1;
       padding: 16px 20px;
       border-radius: 12px;
@@ -179,14 +179,14 @@
       color: var(--text-main);
     }
 
-    input:focus {
+    input:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
       background: #ffffff;
       box-shadow: 0 0 0 4px rgba(232, 106, 83, 0.1);
     }
 
-    input::placeholder {
+    input::placeholder, textarea::placeholder {
       color: var(--text-muted);
     }
 
@@ -266,9 +266,12 @@
   <div id="app-container">
     <div id="chat-wrapper">
       <div id="chat"></div>
-      <form id="form">
-        <input id="input" autocomplete="off" placeholder="Ask something..." />
-        <button type="submit">Send</button>
+      <form id="form" style="align-items: flex-end;">
+        <div style="flex: 1; position: relative;">
+          <textarea id="input" placeholder="Ask something..." maxlength="600" rows="3" style="width: 100%; box-sizing: border-box; padding-bottom: 28px; resize: none; display: block;"></textarea>
+          <span id="char-count" style="position: absolute; right: 12px; bottom: 8px; font-size: 13px; color: var(--text-muted);">0/600</span>
+        </div>
+        <button type="submit" style="height: 56px;">Send</button>
       </form>
     </div>
 
@@ -330,6 +333,20 @@
       div.scrollIntoView();
     }
 
+    const charCount = document.getElementById('char-count');
+    const MAX_CHARS = 600;
+
+    document.getElementById('input').addEventListener('input', (e) => {
+      charCount.textContent = `${e.target.value.length}/${MAX_CHARS}`;
+    });
+
+    document.getElementById('input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.querySelector('#form button[type="submit"]').click();
+      }
+    });
+
     document.getElementById('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = document.getElementById('input');
@@ -337,6 +354,7 @@
       if (!text) return;
       addMsg('user', text);
       input.value = '';
+      charCount.textContent = `0/${MAX_CHARS}`;
 
       const submitBtn = document.querySelector('#form button[type="submit"]');
       submitBtn.disabled = true;
