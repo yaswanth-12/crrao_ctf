@@ -7,9 +7,10 @@
 //   Wrong Student ....... 25 VUs
 //   Forgotten Door ...... 25 VUs total -> 5 normal browsing + 20 running scans
 //   Cookie Man .......... 25 VUs
+//   AI Prompt Injection . 45 VUs
 //   CTFd (shared, everyone touches it) ... 50 VUs
 //   --------------------------------------------------
-//   Total ............... 150 concurrent "participants"
+//   Total ............... 195 concurrent "participants"
 //
 // All scenarios ramp up together, hold at peak together, and ramp down
 // together — this is what actually stress-tests nginx the way a real
@@ -32,6 +33,7 @@ export { doorNormalFlow } from './03a-forgotten-door-normal.js';
 export { doorScanFlow } from './03b-forgotten-door-scan-burst.js';
 export { cookieFlow } from './04-cookie-man.js';
 export { ctfdFlow } from './05-ctfd.js';
+export { aiPromptFlow, setup } from './06-ai-prompt-injection.js';
 
 const RAMP_UP = __ENV.RAMP_UP || '2m';
 const HOLD = __ENV.HOLD || '15m';
@@ -82,6 +84,12 @@ export const options = {
       exec: 'ctfdFlow',
       startVUs: 0,
       stages: stages(20),
+    },
+    ai_prompt_injection: {
+      executor: 'ramping-vus',
+      exec: 'aiPromptFlow',
+      startVUs: 0,
+      stages: stages(45),
     },
   },
   thresholds: {

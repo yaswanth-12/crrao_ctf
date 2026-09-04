@@ -32,7 +32,7 @@ import { URLS, thinkTime, COMMON_HEADERS } from './lib/config.js';
 import { createAiState, ensureSession, sendChatTurn, maybeRedeemOverride } from './lib/ai-flow.js';
 
 const BASE = URLS.ai;
-const VUS = Number(__ENV.VUS) || 35; // middle of your 30-40 target band
+const VUS = 45;
 const DURATION = __ENV.DURATION || '10m';
 
 export const options = {
@@ -76,7 +76,7 @@ export function setup() {
 // the whole test, instead of a new "person" showing up every iteration.
 const state = createAiState();
 
-export default function () {
+export function aiPromptFlow() {
   const headers = COMMON_HEADERS;
 
   if (!ensureSession(BASE, state, headers)) {
@@ -96,4 +96,8 @@ export default function () {
   // same way a real human typing would, rather than manufacturing 429s
   // that don't reflect how anyone actually uses a chat interface.
   sleep(thinkTime(8, 20));
+}
+
+export default function () {
+  aiPromptFlow();
 }

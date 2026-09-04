@@ -1,0 +1,199 @@
+services:
+  broken_vault:
+    image: cryptoshinigami/broken_vault:2026-09-03-v1.0
+    restart: unless-stopped
+
+  wrong_student:
+    image: cryptoshinigami/wrong_student:2026-09-03-v1.0
+    restart: unless-stopped
+
+  forgotten_door:
+    image: cryptoshinigami/forgotten_door:2026-09-03-v1.0
+    restart: unless-stopped
+
+  cookie_man:
+    image: cryptoshinigami/cookie_man:2026-09-03-v1.0
+    restart: unless-stopped
+
+  ai_prompt_injection_1:
+    image: cryptoshinigami/ai_prompt_injection:2026-09-03-v1.0
+    environment:
+      # - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+      - OLLAMA_URL=http://host.docker.internal:11434/api/chat
+      - REDIS_URL=redis://ai_redis:6379/0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - ai_redis
+    restart: unless-stopped
+
+  ai_prompt_injection_2:
+    image: cryptoshinigami/ai_prompt_injection:2026-09-03-v1.0
+    environment:
+      # - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+      - OLLAMA_URL=http://host.docker.internal:11434/api/chat
+      - REDIS_URL=redis://ai_redis:6379/0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - ai_redis
+    restart: unless-stopped
+
+  ai_prompt_injection_3:
+    image: cryptoshinigami/ai_prompt_injection:2026-09-03-v1.0
+    environment:
+      # - VLLM_API_URL=http://host.docker.internal:5050/v1/chat/completions
+      - OLLAMA_URL=http://host.docker.internal:11434/api/chat
+      - REDIS_URL=redis://ai_redis:6379/0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - ai_redis
+    restart: unless-stopped
+
+  ctfd:
+    image: ctfd/ctfd:latest
+    user: root
+    restart: always
+    environment:
+      - UWSGI_WORKERS=4
+      - LOG_FOLDER=/var/log/CTFd
+      - ACCESS_LOG=-
+      - ERROR_LOG=-
+      - REVERSE_PROXY=true
+      - DATABASE_URL=mysql+pymysql://ctfd:ctfd@db/ctfd
+      - REDIS_URL=redis://cache:6379
+      - WORKERS=4
+      - SECRET_KEY=super_secret_key_123
+    volumes:
+      - .data/CTFd/logs:/var/log/CTFd
+      - .data/CTFd/uploads:/var/uploads
+      - .data/CTFd/events:/events
+    depends_on:
+      - db
+      - cache
+    deploy:
+      resources:
+        limits:
+          memory: 500M
+
+  db:
+    image: mariadb:10.11
+    restart: always
+    environment:
+      - MARIADB_ROOT_PASSWORD=ctfd
+      - MARIADB_USER=ctfd
+      - MARIADB_PASSWORD=ctfd
+      - MARIADB_DATABASE=ctfd
+      - MARIADB_AUTO_UPGRADE=1
+    volumes:
+      - .data/mysql:/var/lib/mysql
+    command: [ mysqld, --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --wait_timeout=28800, --log-warnings=0 ]
+
+  cache:
+    image: redis:4
+    restart: always
+    volumes:
+      - .data/redis:/data
+
+  ai_redis:
+    image: redis:7-alpine
+    restart: always
+
+  grafana:
+    image: grafana/grafana-enterprise:latest
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - .data/grafana-storage:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - nginx
+      - prometheus
+      - loki
+    deploy:
+      resources:
+        limits:
+          memory: 800M
+
+  nginx:
+    image: nginx:latest
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
+    depends_on:
+      - ctfd
+      - broken_vault
+      - wrong_student
+      - forgotten_door
+      - cookie_man
+      - ai_prompt_injection_1
+      - ai_prompt_injection_2
+      - ai_prompt_injection_3
+    restart: always
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - .data/prometheus:/prometheus
+    depends_on:
+      - cadvisor
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    restart: unless-stopped
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg
+    deploy:
+      resources:
+        limits:
+          memory: 500M
+
+  loki:
+    image: grafana/loki:latest
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - .data/loki:/loki
+
+  promtail:
+    image: grafana/promtail:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ./promtail/config.yml:/etc/promtail/config.yml:ro
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+      - nginx
+
+  dcgm-exporter:
+    image: nvcr.io/nvidia/k8s/dcgm-exporter:3.3.5-3.4.0-ubuntu22.04
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+    cap_add:
+      - SYS_ADMIN
