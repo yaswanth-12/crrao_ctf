@@ -14,7 +14,11 @@
 
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { Counter } from 'k6/metrics';
 import { URLS, thinkTime, randInt, COMMON_HEADERS } from './lib/config.js';
+
+export const studentLoginCount = new Counter('student_login_count');
+export const studentIdorSuccessCount = new Counter('student_idor_success_count');
 
 const BASE = URLS.student;
 const VALID_IDS = [1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051];
@@ -53,7 +57,8 @@ export function studentFlow() {
     { student_id: String(myId), password: `student${myId}` },
     { headers, redirects: 3 }
   );
-  check(loginRes, { 'login succeeds (dashboard reached)': (r) => r.status === 200 });
+  const okLogin = check(loginRes, { 'login succeeds (dashboard reached)': (r) => r.status === 200 });
+  if (okLogin) studentLoginCount.add(1);
   sleep(thinkTime(1, 3));
 
   // Normal browsing — every participant does this regardless of IDOR.
@@ -80,6 +85,9 @@ export function studentFlow() {
     tried.add(otherId);
     const res = http.get(`${BASE}/certificate?id=${otherId}`, { headers });
     check(res, { 'certificate request handled': (r) => r.status === 200 || r.status === 403 || r.status === 404 });
+    if (res.status === 200) {
+      studentIdorSuccessCount.add(1);
+    }
     sleep(thinkTime(1, 3)); // "reading someone else's certificate" pause
   }
 

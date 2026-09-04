@@ -18,7 +18,10 @@
 
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { Counter } from 'k6/metrics';
 import { URLS, thinkTime, COMMON_HEADERS } from './lib/config.js';
+
+export const doorNormalLoginVisits = new Counter('door_normal_login_visits');
 
 const BASE = URLS.door;
 
@@ -48,7 +51,8 @@ export function doorNormalFlow() {
 
   // Real participants land directly on /login (no landing page exists).
   const loginPage = http.get(`${BASE}/login`, { headers });
-  check(loginPage, { 'login page loads': (r) => r.status === 200 });
+  const ok = check(loginPage, { 'login page loads': (r) => r.status === 200 });
+  if (ok) doorNormalLoginVisits.add(1);
   sleep(thinkTime(2, 5));
 
   // A static asset load, like a real browser rendering the page.

@@ -26,7 +26,12 @@
 
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { Counter } from 'k6/metrics';
 import { URLS, thinkTime, randInt, COMMON_HEADERS } from './lib/config.js';
+
+export const doorScanBursts = new Counter('door_scan_bursts');
+export const doorScanNotesFound = new Counter('door_scan_notes_found');
+export const doorLoginWithCreds = new Counter('door_login_with_creds');
 
 const BASE = URLS.door;
 
@@ -76,11 +81,13 @@ export function doorScanFlow() {
   const headers = COMMON_HEADERS;
 
   // --- The burst: rapid-fire path guesses, minimal delay between them ---
+  doorScanBursts.add(1);
   let foundNotes = false;
   for (let i = 0; i < REQS_PER_BURST; i++) {
     const path = WORDLIST[randInt(0, WORDLIST.length - 1)];
     const res = http.get(`${BASE}/${path}`, { headers });
     if (path === 'notes' && res.status === 200) {
+      if (!foundNotes) doorScanNotesFound.add(1);
       foundNotes = true;
     }
     check(res, {
@@ -108,7 +115,8 @@ export function doorScanFlow() {
     { username: 'newhire', password: 'Welcome2026!' },
     { headers, redirects: 3 }
   );
-  check(loginRes, { 'login with discovered creds succeeds': (r) => r.status === 200 });
+  const okLogin = check(loginRes, { 'login with discovered creds succeeds': (r) => r.status === 200 });
+  if (okLogin) doorLoginWithCreds.add(1);
   sleep(thinkTime(1, 2));
 
   sleep(thinkTime(2, 5)); // gap before this "scanner" starts another pass

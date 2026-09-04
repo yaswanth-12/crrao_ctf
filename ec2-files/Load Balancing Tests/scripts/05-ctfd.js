@@ -40,7 +40,12 @@
 
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { Counter } from 'k6/metrics';
 import { URLS, thinkTime, COMMON_HEADERS } from './lib/config.js';
+
+export const ctfdRegisteredCount = new Counter('ctfd_registered_count');
+export const ctfdLoginCount = new Counter('ctfd_login_count');
+export const ctfdDashboardRefreshes = new Counter('ctfd_dashboard_refreshes');
 
 const BASE = URLS.ctfd;
 
@@ -85,7 +90,8 @@ export function ctfdFlow() {
     { name: username, email, password, nonce: regNonce },
     { headers, redirects: 3 }
   );
-  check(regRes, { 'ctfd registration handled': (r) => r.status === 200 });
+  const okReg = check(regRes, { 'ctfd registration handled': (r) => r.status === 200 });
+  if (okReg) ctfdRegisteredCount.add(1);
   sleep(thinkTime(1, 3));
 
   // --- Log in ONCE — do NOT repeat this while already authenticated.
@@ -104,7 +110,8 @@ export function ctfdFlow() {
     { name: username, password, nonce: loginNonce },
     { headers, redirects: 3 }
   );
-  check(loginRes, { 'ctfd login succeeds': (r) => r.status === 200 });
+  const okLogin = check(loginRes, { 'ctfd login succeeds': (r) => r.status === 200 });
+  if (okLogin) ctfdLoginCount.add(1);
   sleep(thinkTime(1, 2));
 
   // --- Now repeatedly browse/refresh — this IS realistic to loop,
@@ -118,6 +125,7 @@ export function ctfdFlow() {
     sleep(thinkTime(1, 2));
 
     http.get(`${BASE}/scoreboard`, { headers });
+    ctfdDashboardRefreshes.add(1);
     sleep(thinkTime(3, 8)); // "back to solving" pause before next refresh
   }
 }

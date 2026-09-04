@@ -18,7 +18,11 @@
 
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { Counter } from 'k6/metrics';
 import { URLS, thinkTime, COMMON_HEADERS } from './lib/config.js';
+
+export const cookieRegisteredCount = new Counter('cookie_registered_count');
+export const cookieExploitSuccessCount = new Counter('cookie_exploit_success_count');
 
 const BASE = URLS.cookie;
 
@@ -57,7 +61,8 @@ export function cookieFlow() {
     { username, password },
     { headers, redirects: 3 }
   );
-  check(regRes, { 'registration succeeds': (r) => r.status === 200 });
+  const okReg = check(regRes, { 'registration succeeds': (r) => r.status === 200 });
+  if (okReg) cookieRegisteredCount.add(1);
   sleep(thinkTime(1, 2));
 
   const loginRes = http.post(
@@ -86,7 +91,8 @@ export function cookieFlow() {
   jar.set(`${BASE}/`, 'role', 'admin');
 
   const grantedRes = http.get(`${BASE}/teacher-lounge`, { headers });
-  check(grantedRes, { 'teacher lounge granted after cookie edit': (r) => r.status === 200 });
+  const okExploit = check(grantedRes, { 'teacher lounge granted after cookie edit': (r) => r.status === 200 });
+  if (okExploit) cookieExploitSuccessCount.add(1);
 
   sleep(thinkTime(1, 2));
 }

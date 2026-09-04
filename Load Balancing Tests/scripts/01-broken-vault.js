@@ -16,7 +16,11 @@
 
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { Counter } from 'k6/metrics';
 import { URLS, thinkTime, COMMON_HEADERS } from './lib/config.js';
+
+export const vaultSolvedCount = new Counter('vault_solved_count');
+export const vaultStageSubmits = new Counter('vault_stage_submits');
 
 const BASE = URLS.vault;
 
@@ -55,9 +59,14 @@ function submitStage(headers, stage, answer) {
     JSON.stringify({ answer }),
     { headers: { ...headers, 'Content-Type': 'application/json' } }
   );
-  check(res, {
+  vaultStageSubmits.add(1);
+  const ok = check(res, {
     [`stage ${stage} submit got 200`]: (r) => r.status === 200,
   });
+  
+  if (ok && stage === 4 && answer === ANSWERS[4]) {
+    vaultSolvedCount.add(1);
+  }
   return res;
 }
 
