@@ -19,7 +19,7 @@
 // JSON body — but it still needs its own hostname to reach the right
 // nginx server block.)
 
-const PORT = __ENV.PORT || '8080';
+const PORT = __ENV.PORT || '80';
 
 export const URLS = {
   vault: `http://vault.ctf.local:${PORT}`,

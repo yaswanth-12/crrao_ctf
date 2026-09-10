@@ -62,12 +62,12 @@ Add this line to your hosts file:
 **Windows** — `C:\Windows\System32\drivers\etc\hosts` (as Administrator), same line.
 
 Then confirm your stack is up (`docker compose up -d`) and nginx is
-listening on `localhost:8080` as in your `compose.yml`.
+listening on `localhost:80` as in your `ec2-compose.yml`.
 
 Sanity check before running any load test:
 ```bash
-curl -I http://vault.ctf.local:8080/
-curl -I http://ctfd.ctf.local:8080/
+curl -I http://vault.ctf.local:80/
+curl -I http://ctfd.ctf.local:80/
 ```
 Both should return `200` (or a redirect), not a connection error.
 
