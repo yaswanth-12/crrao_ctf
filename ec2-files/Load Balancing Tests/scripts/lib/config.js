@@ -1,33 +1,25 @@
 // Shared config for all challenge load-test scripts.
 //
-// IMPORTANT: these URLs assume you've added the following line to your
-// /etc/hosts (or C:\Windows\System32\drivers\etc\hosts on Windows) so that
-// each challenge resolves to a real, distinct hostname pointing at your
-// local nginx — exactly like production, just resolved locally instead of
-// via real DNS:
+// Domain mapping is live — all hostnames below resolve to the EC2 instance
+// and nginx handles TLS termination. All traffic goes over HTTPS (port 443).
+// nginx's port-80 server block does nothing but redirect to HTTPS, so using
+// http:// here would add a needless 301 round-trip on every request.
 //
-//   127.0.0.1  vault.ctf.local student.ctf.local door.ctf.local cookie.ctf.local ctfd.ctf.local ai.ctf.local
+// Cookie isolation note: k6 (like a real browser) keys its cookie jar by
+// the ACTUAL hostname in the URL. Each challenge has its own subdomain, so
+// every challenge's session cookie stays isolated — no collisions even
+// though Flask names all of them "session" by default.
 //
-// This matters, not just for realism: k6 (like a real browser) keys its
-// cookie jar by the ACTUAL hostname in the URL. If we instead pointed every
-// request at http://localhost:8080 and only faked the Host header, every
-// challenge's session cookie (they're all named "session" — Flask's
-// default) would collide in the same jar. Real distinct hostnames avoid
-// that entirely and mirror how participants will actually connect.
-//
-// (The AI challenge itself doesn't use cookies — it's session_id in the
-// JSON body — but it still needs its own hostname to reach the right
-// nginx server block.)
-
-const PORT = __ENV.PORT || '80';
+// (The AI challenge doesn't use cookies — it's session_id in the JSON body
+// — but it still needs its own subdomain to hit the right nginx server block.)
 
 export const URLS = {
-  vault: `http://vault.ctf.local:${PORT}`,
-  student: `http://student.ctf.local:${PORT}`,
-  door: `http://door.ctf.local:${PORT}`,
-  cookie: `http://cookie.ctf.local:${PORT}`,
-  ctfd: `http://ctfd.ctf.local:${PORT}`,
-  ai: `http://ai.ctf.local:${PORT}`,
+  vault: 'https://vault.ctf.crraoaimscs.ac.in',
+  student: 'https://student.ctf.crraoaimscs.ac.in',
+  door: 'https://door.ctf.crraoaimscs.ac.in',
+  cookie: 'https://cookie.ctf.crraoaimscs.ac.in',
+  ctfd: 'https://ctf.crraoaimscs.ac.in',
+  ai: 'https://ai.ctf.crraoaimscs.ac.in',
 };
 
 // Small helper: random think-time between steps, in seconds.

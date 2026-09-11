@@ -44,32 +44,28 @@ sudo mv k6-*/k6 /usr/local/bin/k6
 k6 version
 ```
 
-## 2. Point challenge hostnames at your local nginx
+## 2. Domain mapping is live — no /etc/hosts setup needed
 
-Your nginx config routes by `server_name` (virtual hosting). For this to
-work locally — and for k6's cookie jar to correctly keep each challenge's
-session cookie separate (all four Flask apps use the same cookie name,
-`session`) — each challenge needs to resolve to a **real, distinct
-hostname**, not just a faked header.
+The domain `ctf.crraoaimscs.ac.in` and all subdomains are mapped to the EC2
+instance. nginx handles TLS and routes by `server_name`. All test scripts in
+`lib/config.js` already point at the correct production HTTPS URLs:
 
-Add this line to your hosts file:
-
-**macOS/Linux** — `/etc/hosts`:
-```
-127.0.0.1  vault.ctf.local student.ctf.local door.ctf.local cookie.ctf.local ctfd.ctf.local
-```
-
-**Windows** — `C:\Windows\System32\drivers\etc\hosts` (as Administrator), same line.
-
-Then confirm your stack is up (`docker compose up -d`) and nginx is
-listening on `localhost:80` as in your `ec2-compose.yml`.
+| Challenge | URL |
+|---|---|
+| Broken Vault | `https://vault.ctf.crraoaimscs.ac.in` |
+| Wrong Student | `https://student.ctf.crraoaimscs.ac.in` |
+| Forgotten Door | `https://door.ctf.crraoaimscs.ac.in` |
+| Cookie Man | `https://cookie.ctf.crraoaimscs.ac.in` |
+| AI Prompt Injection | `https://ai.ctf.crraoaimscs.ac.in` |
+| CTFd | `https://ctf.crraoaimscs.ac.in` |
 
 Sanity check before running any load test:
 ```bash
-curl -I http://vault.ctf.local:80/
-curl -I http://ctfd.ctf.local:80/
+curl -I https://vault.ctf.crraoaimscs.ac.in/
+curl -I https://ctf.crraoaimscs.ac.in/
 ```
-Both should return `200` (or a redirect), not a connection error.
+Both should return `200` (or a redirect to login), not a connection error.
+
 
 ## 3. Files
 

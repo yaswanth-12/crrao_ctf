@@ -6,7 +6,7 @@
 // 10-40-thread scanner produces from a single machine.
 //
 // WORTH KNOWING while you read results: your nginx config's catch-all
-// `location / { return 404; }` in the door.ctf.local server block means
+// `location / { return 404; }` in the door.ctf.crraoaimscs.ac.in server block means
 // any path that ISN'T /, /login, /notes, or /static/* is answered by
 // NGINX ITSELF — it never reaches the Flask backend at all. That's good
 // design (the backend is structurally protected from scan floods), but
