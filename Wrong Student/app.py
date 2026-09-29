@@ -22,7 +22,7 @@ APP_DIR = Path(__file__).parent
 DB_PATH = APP_DIR / "portal.db"
 
 app = Flask(__name__)
-app.secret_key = "3f8bf990515ccbe6d59ccf98d862d580fb731562d0e0474f5d14436226907a99"  # noqa: S105
+app.secret_key = "3f8bf990515ccbe6d59ccf98d862d580fb731562d0e0474f5d14436226907a99" 
 
 
 # ---------------------------------------------------------------------------
@@ -166,11 +166,14 @@ def init_db():
     )
     if fresh:
         for sid, name, program, year, note in STUDENTS:
-            password = f"student{sid}"
+            if sid == 1042:
+                password_hash = generate_password_hash(f"student{sid}")
+            else:
+                password_hash = ""
             db.execute(
                 "INSERT INTO students (id, name, program, year, password_hash) "
                 "VALUES (?, ?, ?, ?, ?)",
-                (sid, name, program, year, generate_password_hash(password)),
+                (sid, name, program, year, password_hash),
             )
             db.execute(
                 "INSERT INTO certificates (student_id, cert_code, note) VALUES (?, ?, ?)",
