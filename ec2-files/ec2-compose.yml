@@ -12,7 +12,7 @@ services:
     restart: unless-stopped
 
   cookie_man:
-    image: cryptoshinigami/cookie_man:2026-09-03-v1.0
+    image: cryptoshinigami/cookie_man:2026-10-12-v1.0
     restart: unless-stopped
 
   ai_prompt_injection_1:
