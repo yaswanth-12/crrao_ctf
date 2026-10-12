@@ -1,21 +1,22 @@
-# Q5 — "Who Are You?" (Fernwood Academy Portal)
+# Q5 — "Who Are You?" (Fernwood Academy Portal — JWT Cracking)
 
-**Category:** Web — Session & Cookie Trust
-**Difficulty:** Easy → Medium (first-CTF friendly)
-**Estimated time:** 10–20 min (experienced) / 30–60 min (first-timer, with hints)
+**Category:** Web — JWT Token Cracking / Broken Authentication
+**Difficulty:** Easy → Medium
+**Estimated time:** 15–30 min
 
 ## Learning objective
 
-Client-controlled data must never be trusted for authorization. If a value can
-be edited by the user (a cookie, a hidden form field, a query parameter), the
-server cannot treat it as proof of who someone is.
+Cryptographic signatures (such as JWT HMAC-SHA256 signatures) only protect token
+integrity if the signing secret is strong and unpredictable. When a weak secret
+(e.g., `secret`, `password`, dictionary words) is used, attackers can crack the key
+offline and forge valid tokens with elevated privileges.
 
 ## Setting
 
 Fernwood Academy just launched a new student & staff portal. Students can log
 in, check their courses and grades, and see (but not enter) a locked
-"Teacher Lounge." Somewhere in the plumbing, the portal is a little too
-trusting of what it's told.
+"Teacher Lounge." Somewhere in the plumbing, the portal relies on a JSON Web Token
+(JWT) signed with a very weak secret key.
 
 ## Challenge description (for CTFd)
 
@@ -28,52 +29,49 @@ trusting of what it's told.
 > **Target:** `http://q5.ctf.example.com` *(replace with your deployed URL)*
 > **Flag format:** `FLAG{...}`
 
-Don't tell participants to "inspect the cookies" — let the Teacher Lounge
-card on the dashboard (with its little rattling padlock) invite curiosity on
-its own, and let them find the mechanism themselves via DevTools or Burp.
-
 ## Intended solve path
 
 1. Register a new account, log in, and land on the dashboard.
-2. Open DevTools → Application/Storage → Cookies (or a Burp proxy) and
-   notice a plain cookie: `role=student`.
+2. Open DevTools → Application/Storage → Cookies (or inspect HTTP traffic) and
+   notice the `token` cookie containing a JWT (`eyJ...`).
 3. Click "Try to enter →" on the Teacher Lounge card, get a 403 "Staff only"
-   page — same `role` cookie is echoed at the bottom of the page as a nudge.
-4. Edit the cookie value to `role=admin` (DevTools cookie editor, or
-   intercept-and-modify in Burp) and reload `/teacher-lounge`.
-5. The Teacher Lounge renders and shows the flag.
+   page — `portal session role: student` is shown at the bottom.
+4. Crack the JWT secret key:
+   - Using `jwt_tool`:
+     `python3 jwt_tool.py <TOKEN> -C -d /usr/share/wordlists/rockyou.txt`
+   - Using `john`:
+     `john --format=HMAC-SHA256 jwt.txt --wordlist=/usr/share/wordlists/rockyou.txt`
+   - Using `hashcat`:
+     `hashcat -m 16500 jwt.txt /usr/share/wordlists/rockyou.txt`
+    - The secret is cracked as `cookiemonster`.
+5. Forge a new token with `"role": "admin"`:
+   - Using `jwt_tool`:
+     `python3 jwt_tool.py <TOKEN> -T -S hs256 -p "cookiemonster"` (or edit payload and sign with `cookiemonster`)
+   - Or using Python / https://jwt.io with secret `cookiemonster`:
+     Payload: `{"username": "<your_user>", "role": "admin"}`
+6. Update the `token` cookie in the browser to the forged JWT and reload `/teacher-lounge`.
+7. The Teacher Lounge renders and reveals the flag!
 
 **Flag:** `FLAG{d0nt_trust_the_hall_pass}`
 
 ## Hints (release progressively)
 
-1. *"The portal remembers who you are between pages. Where might it be
-   keeping that note?"*
-2. *"Open your browser's dev tools and look at what's stored for this
-   site — specifically under Application → Cookies."*
-3. *"You found a cookie that looks like it holds your role. What happens
-   if you're allowed to write your own hall pass?"*
+1. *"The portal remembers who you are with a signed session token in your cookies. Have you inspected its contents?"*
+2. *"The token is a JWT (JSON Web Token) signed using HMAC-SHA256. Can signatures with weak secrets be cracked?"*
+3. *"Standard password cracking wordlists like rockyou.txt make quick work of weak HMAC secrets. Try jwt_tool, john, or hashcat."*
 
-## Why this works well for a first CTF
+## Why this works well for a CTF
 
-Participants don't need SQL injection, XSS, reverse engineering, or crypto —
-just curiosity and a browser's built-in cookie editor. The concept
-generalizes immediately: *never let the client tell the server who it is.*
+JWT secret cracking is one of the most practical and educational web security challenges:
+participants learn how JWTs are structured (Header, Payload, Signature), how HMAC verification
+works, and how offline brute-force attacks against weak keys can lead to complete privilege escalation.
 
 ## Design notes
 
-- The **role chip** in the top bar has a hover tooltip ("Your portal
-  remembers this between pages...") that nudges curious players toward
-  DevTools without spelling out "cookie."
-- The **Teacher Lounge card** uses a subtly animated padlock and warm accent
-  color to read as "interesting but not scary" — approachable, not another
-  gray error box.
-- The **403 and flag pages** both print the current `role` value in a small
-  monospace line at the bottom (`portal session role: ...`) so participants
-  get direct, readable feedback on what the server is seeing.
-- Cookie name is the plain, readable `role` (not `PHPSESSID` or an encoded
-  token) on purpose — the lesson should click the moment they see it, not
-  require decoding anything.
+- The **role chip** in the top bar has a hover tooltip nudging players toward browser storage.
+- The **Teacher Lounge card** provides clear feedback when access is denied (403) and displays the current role.
+- The **token cookie** uses standard HS256 JWT format with `cookiemonster` (from rockyou.txt) as the key.
+
 
 ## Running it locally
 

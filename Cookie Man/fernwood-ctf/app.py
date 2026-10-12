@@ -1,36 +1,35 @@
 """
-Fernwood Academy Portal — CTF Challenge "Who Are You?"
---------------------------------------------------------
-A beginner-friendly web security challenge about session/cookie trust.
+Fernwood Academy Portal — CTF Challenge "Who Are You?" (JWT Token Cracking)
+----------------------------------------------------------------------------
+A web security challenge demonstrating weak secret keys in JWT authentication.
 
 INSTRUCTOR NOTE (remove or keep out of any deployed source bundle
 that participants can browse, e.g. via a public git repo):
-This app is intentionally vulnerable. After login it stores the
-user's role in a plain, unsigned cookie and later authorizes access
-to the staff-only "Teacher Lounge" page by reading that cookie value
-directly — instead of looking up the authenticated user's role on
-the server. Anyone who edits the cookie in their browser can grant
-themselves the "admin" role and reach the flag. This mirrors a real
-and common class of bug: trusting client-supplied data for
-authorization decisions.
-
-Do not reuse this pattern in a real application. In production,
-authorization must be decided from server-side session state (or a
-signed/encrypted token verified server-side), never from a raw
-client-editable value.
+This app is intentionally vulnerable to JWT Secret Cracking. After login,
+it issues a JSON Web Token (JWT) signed with HMAC-SHA256 (HS256) using a
+weak, easily guessable secret ("cookiemonster" from rockyou.txt).
+Participants can extract the token from the `token` cookie, crack the HMAC secret
+using tools like hashcat, john the ripper, or jwt_tool with rockyou.txt,
+forge a new token with "role": "admin", and present it to access the Teacher Lounge.
 """
 
+import os
 import time
 import threading
+import jwt
 from flask import Flask, request, redirect, url_for, render_template, make_response
 
 app = Flask(__name__)
 
-FLAG = "FLAG{d0nt_trust_the_hall_pass}"
+FLAG = os.environ.get("FLAG", "FLAG{d0nt_trust_the_hall_pass}")
+JWT_SECRET = os.environ.get("JWT_SECRET", "cookiemonster")
 
-USERS = {}
+USERS = {
+    "admin": {"password": "superadminpassword_not_guessable", "role": "admin", "timestamp": time.time()}
+}
 
 COOKIE_MAX_AGE = 60 * 60 * 4
+
 
 def cleanup_users():
     while True:
@@ -38,28 +37,46 @@ def cleanup_users():
         now = time.time()
         to_delete = []
         for username, data in USERS.items():
+            if username == "admin":
+                continue
             # 1800 seconds = 30 minutes
             if now - data.get("timestamp", now) > 1800:
                 to_delete.append(username)
         for username in to_delete:
             del USERS[username]
 
+
 # Start daemon thread globally so it runs under Gunicorn as well
 cleanup_thread = threading.Thread(target=cleanup_users, daemon=True)
 cleanup_thread.start()
 
 
-def get_role():
-    return request.cookies.get("role")
+def get_raw_token():
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        return auth_header[7:].strip()
+    for cookie_name in ("token", "jwt", "session", "role"):
+        val = request.cookies.get(cookie_name)
+        if val:
+            return val
+    return None
 
 
-def get_username():
-    return request.cookies.get("username", "student")
+def get_current_user():
+    token = get_raw_token()
+    if not token:
+        return None, None
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+        return payload.get("username", "student"), payload.get("role")
+    except (jwt.PyJWTError, Exception):
+        return None, None
 
 
 @app.route("/")
 def index():
-    if get_role():
+    username, role = get_current_user()
+    if username and role:
         return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
 
@@ -70,16 +87,23 @@ def login():
         expired = request.args.get("expired")
         return render_template("login.html", error=None, expired=expired)
 
-    username = request.form.get("username", "")
-    password = request.form.get("password", "")
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "").strip()
     user = USERS.get(username)
 
     if not user or user["password"] != password:
         return render_template("login.html", error="Incorrect username or password."), 401
 
+    payload = {
+        "username": username,
+        "role": user.get("role", "student"),
+        "iat": int(time.time()),
+        "exp": int(time.time()) + COOKIE_MAX_AGE,
+    }
+    token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
     resp = make_response(redirect(url_for("dashboard")))
-    resp.set_cookie("username", username, max_age=COOKIE_MAX_AGE)
-    resp.set_cookie("role", user["role"], max_age=COOKIE_MAX_AGE)
+    resp.set_cookie("token", token, max_age=COOKIE_MAX_AGE)
     return resp
 
 
@@ -88,8 +112,8 @@ def register():
     if request.method == "GET":
         return render_template("register.html", error=None)
 
-    username = request.form.get("username", "")
-    password = request.form.get("password", "")
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "").strip()
 
     if not username or not password:
         return render_template("register.html", error="Username and password are required."), 400
@@ -104,38 +128,38 @@ def register():
 @app.route("/logout")
 def logout():
     resp = make_response(redirect(url_for("login")))
-    resp.delete_cookie("username")
+    resp.delete_cookie("token")
+    resp.delete_cookie("jwt")
+    resp.delete_cookie("session")
     resp.delete_cookie("role")
+    resp.delete_cookie("username")
     return resp
 
 
 @app.route("/dashboard")
 def dashboard():
-    role = get_role()
-    username = get_username()
-    if not role or not username or username not in USERS:
+    username, role = get_current_user()
+    if not username or not role:
         resp = make_response(redirect(url_for("login", expired=1)))
-        resp.delete_cookie("username")
-        resp.delete_cookie("role")
+        resp.delete_cookie("token")
         return resp
     return render_template("dashboard.html", role=role, username=username)
 
 
 @app.route("/teacher-lounge")
 def teacher_lounge():
-    role = get_role()
-    username = get_username()
-    if not role or not username or username not in USERS:
+    username, role = get_current_user()
+    if not username or not role:
         resp = make_response(redirect(url_for("login", expired=1)))
-        resp.delete_cookie("username")
-        resp.delete_cookie("role")
+        resp.delete_cookie("token")
         return resp
 
     if role in ["admin", "teacher", "principle", "faculty"]:
-        return render_template("teacher_lounge.html", role=role, flag=FLAG)
+        return render_template("teacher_lounge.html", role=role, flag=FLAG, username=username)
 
-    return render_template("denied.html", role=role), 403
+    return render_template("denied.html", role=role, username=username), 403
 
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5004, debug=False)
+

